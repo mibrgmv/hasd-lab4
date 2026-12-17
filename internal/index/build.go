@@ -58,6 +58,8 @@ func Build(path string, kind Kind, lists dataset.Lists) error {
 			data = compressList(rows, w)
 		case BVR:
 			data = bvr.Encode(rows)
+		case EF:
+			data = bvr.EncodeEF(rows)
 		default:
 			return fmt.Errorf("unknown format %d", kind)
 		}

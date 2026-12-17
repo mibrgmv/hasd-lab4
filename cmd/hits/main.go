@@ -155,7 +155,7 @@ func process(lists dataset.Lists, build bool) error {
 		}
 	}
 	fmt.Printf("rows=%d users=%d runs=%d\n", total, len(lists), runs)
-	for _, kind := range []index.Kind{index.RAW, index.GZIP, index.BVR} {
+	for _, kind := range index.Formats() {
 		path := "data/hits." + kind.String()
 		if build {
 			start := time.Now()

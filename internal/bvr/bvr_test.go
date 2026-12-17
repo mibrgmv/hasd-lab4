@@ -16,24 +16,25 @@ func TestRuns(t *testing.T) {
 				last += 1 + uint32(rng.Intn(gap))
 				rows[i] = last
 			}
-			v := Encode(rows)
-			if !slices.Equal(v.Lookup(), rows) {
-				t.Fatal("lookup")
-			}
-			for i, x := range rows {
-				if v.Select(uint32(i+1)) != x {
-					t.Fatal("select")
+			for _, v := range []Vector{Packed(Encode(rows)), EliasFano(EncodeEF(rows))} {
+				if !slices.Equal(v.Lookup(), rows) {
+					t.Fatal("lookup")
 				}
-			}
-			var count uint32
-			for x := uint32(0); x <= last+2; x++ {
-				member := int(count) < n && rows[count] == x
-				if member {
-					count++
+				for i, x := range rows {
+					if v.Select(uint32(i+1)) != x {
+						t.Fatal("select")
+					}
 				}
-				r, ok := v.Search(x)
-				if r != count || ok != member {
-					t.Fatalf("n=%d gap=%d row=%d rank=%d member=%v", n, gap, x, r, ok)
+				var count uint32
+				for x := uint32(0); x <= last+2; x++ {
+					member := int(count) < n && rows[count] == x
+					if member {
+						count++
+					}
+					r, ok := v.Search(x)
+					if r != count || ok != member {
+						t.Fatalf("n=%d gap=%d row=%d rank=%d member=%v", n, gap, x, r, ok)
+					}
 				}
 			}
 		}
@@ -42,8 +43,10 @@ func TestRuns(t *testing.T) {
 
 func TestMaxPosition(t *testing.T) {
 	rows := []uint32{1, 2, 5, 6, 7, 1<<32 - 1}
-	v := Encode(rows)
-	if !slices.Equal(v.Lookup(), rows) || v.Select(6) != rows[5] {
-		t.Fatal("max uint32")
+	for _, v := range []Vector{Packed(Encode(rows)), EliasFano(EncodeEF(rows))} {
+		if !slices.Equal(v.Lookup(), rows) || v.Select(6) != rows[5] {
+			t.Fatal("max uint32")
+		}
 	}
+
 }

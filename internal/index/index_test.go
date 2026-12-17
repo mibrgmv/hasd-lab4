@@ -24,7 +24,7 @@ func TestQueries(t *testing.T) {
 		}
 		lists[id] = append(lists[id], row)
 	}
-	for _, kind := range []Kind{RAW, GZIP, BVR} {
+	for _, kind := range Formats() {
 		t.Run(kind.String(), func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "index")
 			if err := Build(path, kind, lists); err != nil {

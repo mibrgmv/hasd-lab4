@@ -1,4 +1,4 @@
-// Package index provides the same queries over three immutable disk formats.
+// Package index provides the same queries over immutable disk formats.
 // One Index is for sequential use: its gzip decoder reuses a scratch buffer.
 package index
 
@@ -20,11 +20,14 @@ const (
 	RAW Kind = iota
 	GZIP
 	BVR
+	EF
 	headerSize = 20
 	entrySize  = 24
 )
 
-func (k Kind) String() string { return [...]string{"raw", "gzidx", "bvr"}[k] }
+func Formats() []Kind { return []Kind{RAW, GZIP, BVR, EF} }
+
+func (k Kind) String() string { return [...]string{"raw", "gzidx", "bvr", "ef"}[k] }
 
 var le = binary.LittleEndian
 var ErrMissing = errors.New("no such occurrence")
@@ -60,7 +63,7 @@ func Open(path string) (*Index, error) {
 		return nil, err
 	}
 	x := &Index{data: data, kind: Kind(data[4]), users: int(le.Uint32(data[8:])), rows: le.Uint32(data[12:])}
-	if string(data[:4]) != "HIX1" || x.kind > BVR || headerSize+x.users*entrySize > len(data) {
+	if string(data[:4]) != "HIX1" || x.kind > EF || headerSize+x.users*entrySize > len(data) {
 		x.Close()
 		return nil, errors.New("invalid HIX1 index")
 	}
@@ -98,10 +101,17 @@ func (x *Index) find(id uint64) (list, error) {
 	}
 	if size == 0 || (x.kind == RAW && uint64(size) != 4*uint64(n)) ||
 		(x.kind == GZIP && n > pageSize && int(size) < 8*((int(n)+pageSize-1)/pageSize)) ||
-		(x.kind == BVR && size < 4) {
+		(x.kind == BVR && size < 4) || (x.kind == EF && size < 14) {
 		return list{}, errors.New("invalid list length")
 	}
 	return list{x.data[off : off+uint64(size)], int(n)}, nil
+}
+
+func (x *Index) vector(l list) bvr.Vector {
+	if x.kind == EF {
+		return bvr.EliasFano(l.data)
+	}
+	return bvr.Packed(l.data)
 }
 
 func searchRaw(data []byte, row uint32) (uint32, bool) {
@@ -114,8 +124,9 @@ func (x *Index) search(l list, row uint32) (uint32, bool, error) {
 		return 0, false, nil
 	}
 	switch x.kind {
-	case BVR:
-		r, ok := bvr.Vector(l.data).Search(row)
+	case BVR, EF:
+		v := x.vector(l)
+		r, ok := v.Search(row)
 		return r, ok, nil
 	case GZIP:
 		return x.dec.search(l, row)
@@ -149,8 +160,9 @@ func (x *Index) selectAt(l list, k uint32) (uint32, error) {
 	}
 	i := int(k) - 1
 	switch x.kind {
-	case BVR:
-		return bvr.Vector(l.data).Select(k), nil
+	case BVR, EF:
+		v := x.vector(l)
+		return v.Select(k), nil
 	case GZIP:
 		data, err := x.dec.page(l, i/pageSize)
 		if err != nil {
@@ -206,8 +218,9 @@ func (x *Index) Lookup(id uint64) ([]uint32, error) {
 	if err != nil || l.n == 0 {
 		return nil, err
 	}
-	if x.kind == BVR {
-		return bvr.Vector(l.data).Lookup(), nil
+	if x.kind == BVR || x.kind == EF {
+		v := x.vector(l)
+		return v.Lookup(), nil
 	}
 	out := make([]uint32, l.n)
 	for i := 0; i < l.n; {

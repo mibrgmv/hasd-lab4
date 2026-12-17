@@ -1,7 +1,9 @@
 rows=8873898 users=119689 runs=1247506
-data/hits.raw bytes=38368148 build=76ms
+data/hits.raw bytes=38368148 build=155ms
 data/hits.raw verified
-data/hits.gzidx bytes=32492069 build=3.718s
+data/hits.gzidx bytes=32492069 build=3.81s
 data/hits.gzidx verified
-data/hits.bvr bytes=9778564 build=70ms
+data/hits.bvr bytes=9778564 build=72ms
 data/hits.bvr verified
+data/hits.ef bytes=8288790 build=75ms
+data/hits.ef verified

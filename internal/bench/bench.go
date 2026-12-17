@@ -58,7 +58,7 @@ var ops = []struct {
 }
 
 func Run(n int) error {
-	kinds := []index.Kind{index.RAW, index.GZIP, index.BVR}
+	kinds := index.Formats()
 	var files []*index.Index
 	for _, kind := range kinds {
 		x, err := index.Open("data/hits." + kind.String())

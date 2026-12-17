@@ -7,10 +7,20 @@ import "math/bits"
 func Append(dst []byte, xs []uint32) ([]byte, byte) {
 	base := xs[0]
 	width := byte(bits.Len32(xs[len(xs)-1] - base))
+	return appendBits(dst, xs, base, width), width
+}
+
+// AppendLow stores the low width bits of each value without subtracting a base.
+func AppendLow(dst []byte, xs []uint32, width byte) []byte {
+	return appendBits(dst, xs, 0, width)
+}
+
+func appendBits(dst []byte, xs []uint32, base uint32, width byte) []byte {
+	mask := uint64(1)<<width - 1
 	var buf uint64
 	var used byte
 	for _, x := range xs {
-		buf |= uint64(x-base) << used
+		buf |= (uint64(x-base) & mask) << used
 		used += width
 		for used >= 8 {
 			dst = append(dst, byte(buf))
@@ -21,7 +31,7 @@ func Append(dst []byte, xs []uint32) ([]byte, byte) {
 	if used != 0 {
 		dst = append(dst, byte(buf))
 	}
-	return dst, width
+	return dst
 }
 
 // Get reads only the bytes containing the i-th difference (at most five).
